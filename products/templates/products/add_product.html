@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Product - TrustReview{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="card-title text-center mb-4">Add Product</h2>
+                
+                {% if not detected %}
+                    <!-- Step 1: Paste URL -->
+                    <form method="POST">
+                        {% csrf_token %}
+                        <div class="mb-4">
+                            <label for="product_url" class="form-label fw-bold">Product URL</label>
+                            <input type="url" name="product_url" id="product_url" class="form-control form-control-lg" placeholder="Paste Amazon or Flipkart URL" required value="{{ url|default:'' }}">
+                            <div class="form-text text-muted">
+                                Paste a product link from Amazon (e.g. <code>https://www.amazon.in/dp/B0ABC12345</code>) or Flipkart (e.g. <code>https://www.flipkart.com/...pid=MOBH123ABC</code>).
+                            </div>
+                        </div>
+                        <button type="submit" name="detect_url" class="btn btn-dark w-100 btn-lg">Detect Product ID & Marketplace</button>
+                    </form>
+                {% else %}
+                    <!-- Step 2: Complete Form with Detected Details -->
+                    <div class="alert alert-success mb-4">
+                        <strong>Marketplace:</strong> {{ marketplace }} | <strong>Product ID:</strong> {{ product_id }}
+                    </div>
+                    
+                    <form method="POST" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <input type="hidden" name="save_product" value="1">
+                        
+                        {% for field in form %}
+                            <div class="mb-3">
+                                <label for="{{ field.id_for_label }}" class="form-label fw-bold">{{ field.label }}</label>
+                                {% if field.name == 'marketplace' or field.name == 'product_id' or field.name == 'product_url' %}
+                                    <input type="text" name="{{ field.name }}" id="{{ field.id_for_label }}" class="form-control bg-light" value="{{ field.value }}" readonly>
+                                {% elif field.name == 'image' %}
+                                    <input type="file" name="{{ field.name }}" id="{{ field.id_for_label }}" class="form-control">
+                                {% elif field.name == 'description' %}
+                                    <textarea name="{{ field.name }}" id="{{ field.id_for_label }}" class="form-control" rows="4">{{ field.value|default:'' }}</textarea>
+                                {% elif field.name == 'product_images' %}
+                                    <input type="file" name="product_images" id="{{ field.id_for_label }}" class="form-control" multiple accept="image/*">
+                                    <div class="form-text text-muted">Upload one or more clear photos of the product itself.</div>
+                                {% elif field.name == 'bill_images' %}
+                                    <input type="file" name="bill_images" id="{{ field.id_for_label }}" class="form-control" multiple accept="image/*">
+                                    <div class="form-text text-muted">Upload your bill/invoice as proof of purchase.</div>
+                                {% elif field.name == 'defect_images' %}
+                                    <input type="file" name="defect_images" id="{{ field.id_for_label }}" class="form-control" multiple accept="image/*">
+                                    <div class="form-text text-muted">Optional — only if the product arrived damaged or faulty.</div>
+                                {% else %}
+                                    <input type="text" name="{{ field.name }}" id="{{ field.id_for_label }}" class="form-control" value="{{ field.value|default:'' }}" required>
+                                {% endif %}
+                                {% if field.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ field.errors|join:", " }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                        
+                        <div class="d-flex gap-2 justify-content-end mt-4">
+                            <a href="{% url 'add_product' %}" class="btn btn-outline-secondary">Start Over</a>
+                            <button type="submit" class="btn btn-dark">Save Product</button>
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
